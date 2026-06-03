@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sweepstake Manager</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem 1rem;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      margin-bottom: 0.25rem;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #64748b;
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+    }
+
+    .panels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      max-width: 860px;
+      margin: 0 auto 2rem;
+    }
+
+    .panel {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 1.25rem;
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .panel h2 .count {
+      font-size: 0.75rem;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 20px;
+      padding: 2px 8px;
+      color: #64748b;
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .input-row input {
+      flex: 1;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 0.5rem 0.75rem;
+      color: #e2e8f0;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .input-row input:focus { border-color: #6366f1; }
+
+    .input-row input::placeholder { color: #475569; }
+
+    .btn-add {
+      background: #6366f1;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 0.5rem 1rem;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-add:hover { background: #4f46e5; }
+    .btn-add:disabled { background: #334155; color: #475569; cursor: not-allowed; }
+
+    .entry-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      max-height: 340px;
+      overflow-y: auto;
+    }
+
+    .entry-list::-webkit-scrollbar { width: 4px; }
+    .entry-list::-webkit-scrollbar-track { background: transparent; }
+    .entry-list::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+    .entry-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 7px;
+      padding: 0.45rem 0.75rem;
+      font-size: 0.875rem;
+      animation: slideIn 0.15s ease;
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .entry-item span { color: #cbd5e1; }
+
+    .btn-remove {
+      background: none;
+      border: none;
+      color: #475569;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0 2px;
+      transition: color 0.15s;
+    }
+
+    .btn-remove:hover { color: #ef4444; }
+
+    .empty-hint {
+      text-align: center;
+      color: #475569;
+      font-size: 0.8rem;
+      padding: 1rem 0;
+    }
+
+    .actions {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .btn-draw {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 0.85rem 2.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: 0.02em;
+      transition: opacity 0.15s, transform 0.1s;
+      box-shadow: 0 4px 20px rgba(99,102,241,0.35);
+    }
+
+    .btn-draw:hover { opacity: 0.9; transform: translateY(-1px); }
+    .btn-draw:active { transform: translateY(0); }
+    .btn-draw:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+    .error-msg {
+      color: #f87171;
+      font-size: 0.85rem;
+      margin-top: 0.6rem;
+    }
+
+    .results {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .results h2 {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1rem;
+      text-align: center;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .result-card {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 0.875rem 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      animation: popIn 0.25s ease both;
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to   { opacity: 1; transform: scale(1); }
+    }
+
+    .result-card .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .result-card .info { overflow: hidden; }
+
+    .result-card .name {
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-card .team {
+      font-size: 0.8rem;
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .result-card .team strong {
+      color: #a78bfa;
+      font-weight: 600;
+    }
+
+    @media (max-width: 600px) {
+      .panels { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<h1>Sweepstake Manager</h1>
+<p class="subtitle">Add names and teams, then run the draw</p>
+
+<div class="panels">
+  <!-- Names panel -->
+  <div class="panel">
+    <h2>Names <span class="count" id="name-count">0 / 20</span></h2>
+    <div class="input-row">
+      <input id="name-input" type="text" placeholder="Enter a name..." maxlength="50">
+      <button class="btn-add" id="name-add-btn" onclick="addEntry('name')">Add</button>
+    </div>
+    <ul class="entry-list" id="name-list"></ul>
+  </div>
+
+  <!-- Teams panel -->
+  <div class="panel">
+    <h2>Teams <span class="count" id="team-count">0 / 20</span></h2>
+    <div class="input-row">
+      <input id="team-input" type="text" placeholder="Enter a team..." maxlength="50">
+      <button class="btn-add" id="team-add-btn" onclick="addEntry('team')">Add</button>
+    </div>
+    <ul class="entry-list" id="team-list"></ul>
+  </div>
+</div>
+
+<div class="actions">
+  <button class="btn-draw" id="draw-btn" onclick="runDraw()">Run the Draw</button>
+  <p class="error-msg" id="error-msg"></p>
+</div>
+
+<div class="results" id="results" style="display:none">
+  <h2>Draw Results</h2>
+  <div class="results-grid" id="results-grid"></div>
+</div>
+
+<script>
+  const state = { names: [], teams: [] };
+  const MAX = 20;
+
+  function addEntry(type) {
+    const input = document.getElementById(`${type}-input`);
+    const value = input.value.trim();
+    if (!value) return;
+    if (state[`${type}s`].length >= MAX) return;
+    const exists = state[`${type}s`].some(v => v.toLowerCase() === value.toLowerCase());
+    if (exists) { input.select(); return; }
+    state[`${type}s`].push(value);
+    input.value = '';
+    render(type);
+    input.focus();
+  }
+
+  function removeEntry(type, index) {
+    state[`${type}s`].splice(index, 1);
+    render(type);
+  }
+
+  function render(type) {
+    const items = state[`${type}s`];
+    const list = document.getElementById(`${type}-list`);
+    const count = document.getElementById(`${type}-count`);
+    const addBtn = document.getElementById(`${type}-add-btn`);
+
+    count.textContent = `${items.length} / ${MAX}`;
+    addBtn.disabled = items.length >= MAX;
+    list.innerHTML = '';
+
+    if (items.length === 0) {
+      const li = document.createElement('li');
+      li.className = 'empty-hint';
+      li.textContent = `No ${type}s added yet`;
+      list.appendChild(li);
+      return;
+    }
+
+    items.forEach((item, i) => {
+      const li = document.createElement('li');
+      li.className = 'entry-item';
+      li.innerHTML = `<span>${escHtml(item)}</span><button class="btn-remove" title="Remove" onclick="removeEntry('${type}', ${i})">&#x2715;</button>`;
+      list.appendChild(li);
+    });
+  }
+
+  function runDraw() {
+    const errorEl = document.getElementById('error-msg');
+    errorEl.textContent = '';
+
+    if (state.names.length < 1) { errorEl.textContent = 'Add at least one name.'; return; }
+    if (state.teams.length < 1) { errorEl.textContent = 'Add at least one team.'; return; }
+
+    const names = [...state.names];
+    const teamPool = [...state.teams];
+    const results = [];
+
+    // Shuffle a copy of teams, then keep refilling from all teams when exhausted
+    let bag = shuffle([...teamPool]);
+
+    for (const name of names) {
+      if (bag.length === 0) bag = shuffle([...teamPool]);
+      results.push({ name, team: bag.shift() });
+    }
+
+    showResults(results);
+  }
+
+  function shuffle(arr) {
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function showResults(results) {
+    const container = document.getElementById('results');
+    const grid = document.getElementById('results-grid');
+    grid.innerHTML = '';
+
+    results.forEach(({ name, team }, i) => {
+      const card = document.createElement('div');
+      card.className = 'result-card';
+      card.style.animationDelay = `${i * 40}ms`;
+      card.innerHTML = `
+        <div class="avatar">${escHtml(initials(name))}</div>
+        <div class="info">
+          <div class="name">${escHtml(name)}</div>
+          <div class="team"><strong>${escHtml(team)}</strong></div>
+        </div>`;
+      grid.appendChild(card);
+    });
+
+    container.style.display = '';
+    container.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function initials(name) {
+    return name.split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
+  }
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // Enter key support
+  ['name', 'team'].forEach(type => {
+    document.getElementById(`${type}-input`).addEventListener('keydown', e => {
+      if (e.key === 'Enter') addEntry(type);
+    });
+  });
+
+  render('name');
+  render('team');
+</script>
+</body>
+</html>
